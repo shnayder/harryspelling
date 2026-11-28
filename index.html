@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Spelling Spellbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --parchment: #f3e7c9;
+    --parchment-dark: #e6d3a3;
+    --ink: #2b1d14;
+    --ink-soft: #5c4532;
+    /* house colours (Gryffindor-ish default; overridden per house below) */
+    --primary: #740001;
+    --primary-dark: #4a0001;
+    --accent: #c9a227;
+    --accent-light: #eecb5e;
+    --bg-1: #3a0a0a;
+    --bg-2: #1a0505;
+    --green: #2e7d32;
+    --amber: #c77800;
+    --red: #b3261e;
+    --grey: #8a7d6b;
+  }
+  body[data-house="gryffindor"] {
+    --primary: #740001; --primary-dark: #4a0001; --accent: #d3a625; --accent-light: #eecb5e;
+    --bg-1: #3a0a0a; --bg-2: #1a0505;
+  }
+  body[data-house="slytherin"] {
+    --primary: #1a472a; --primary-dark: #0d2818; --accent: #9fa4a8; --accent-light: #e3e6e8;
+    --bg-1: #0f3a20; --bg-2: #04120a;
+  }
+  body[data-house="ravenclaw"] {
+    --primary: #1b2a6b; --primary-dark: #0e1a40; --accent: #a8743a; --accent-light: #e0b072;
+    --bg-1: #14214f; --bg-2: #050a1c;
+  }
+  body[data-house="hufflepuff"] {
+    --primary: #3b2f22; --primary-dark: #1f180f; --accent: #e5b31c; --accent-light: #ffd95a;
+    --bg-1: #4a3a08; --bg-2: #161002;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Crimson Text", Georgia, serif;
+    font-size: 20px;
+    color: var(--ink);
+    background: radial-gradient(ellipse at top, var(--bg-1) 0%, var(--bg-2) 70%) fixed;
+    padding: 24px 16px 48px;
+    transition: background .4s;
+  }
+  .book {
+    max-width: 760px;
+    margin: 0 auto;
+    background: radial-gradient(ellipse at center, var(--parchment) 60%, var(--parchment-dark) 100%);
+    border: 3px solid var(--accent);
+    border-radius: 10px;
+    box-shadow: 0 0 0 6px var(--primary-dark), 0 12px 40px rgba(0,0,0,.6);
+    padding: 28px 28px 36px;
+  }
+  h1, h2, h3 { font-family: "Cinzel", Georgia, serif; color: var(--primary); margin: 0 0 .4em; }
+  h1 { font-size: 1.8rem; letter-spacing: .04em; margin: 0; }
+  h1 .sub { display: block; font-size: .9rem; color: var(--ink-soft); font-family: "Crimson Text", serif; font-style: italic; letter-spacing: 0; font-weight: 400; }
+  h2 { font-size: 1.35rem; }
+  .masthead { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center; }
+  .divider { text-align: center; color: var(--accent); margin: 8px 0 20px; letter-spacing: .5em; }
+
+  /* Crest + head of house */
+  .crest {
+    width: 64px; height: 74px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; line-height: 1;
+    background: linear-gradient(160deg, var(--primary) 0%, var(--primary-dark) 100%);
+    border: 3px solid var(--accent);
+    clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+    padding-bottom: 14px;
+  }
+  .crest.big { width: 110px; height: 128px; font-size: 58px; padding-bottom: 24px; }
+  .head {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,.35); border: 2px solid var(--accent); border-radius: 12px;
+    padding: 8px 14px; margin: 0 auto 16px; max-width: 520px;
+  }
+  .portrait {
+    width: 58px; height: 58px; flex: none; border-radius: 50%;
+    border: 3px solid var(--accent); background: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; position: relative;
+  }
+  .portrait .item { position: absolute; right: -6px; bottom: -4px; font-size: 20px; }
+  .head-text { font-size: 1rem; }
+  .head-text b { font-family: "Cinzel", serif; color: var(--primary); }
+  .head-text .say { font-style: italic; color: var(--ink-soft); display: block; }
+  .link-btn { background: none; border: none; color: var(--primary); text-decoration: underline; font-family: inherit; font-size: .9rem; padding: 0; font-weight: 400; cursor: pointer; }
+  .link-btn:hover { background: none; }
+
+  button {
+    font-family: "Cinzel", Georgia, serif;
+    font-weight: 600;
+    font-size: 1rem;
+    border-radius: 8px;
+    padding: 10px 18px;
+    cursor: pointer;
+    border: 2px solid var(--accent);
+    background: var(--primary);
+    color: var(--accent-light);
+    transition: transform .08s, background .15s;
+  }
+  button:hover { background: var(--primary-dark); }
+  button:active { transform: scale(.97); }
+  button.secondary { background: transparent; color: var(--primary); border-color: var(--primary); }
+  button.secondary:hover { background: rgba(0,0,0,.06); }
+  button.danger { background: transparent; color: var(--red); border-color: var(--red); }
+  button.danger.solid { background: var(--red); color: #fff; }
+  button.big { font-size: 1.25rem; padding: 14px 28px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .spread { justify-content: space-between; }
+  .center { text-align: center; }
+  .muted { color: var(--ink-soft); font-style: italic; }
+  .error { color: var(--red); font-weight: 600; min-height: 1.4em; margin: 8px 0; }
+  input[type=text], textarea, select {
+    font-family: inherit; font-size: 1.1rem; color: var(--ink);
+    background: #fffaf0; border: 2px solid var(--ink-soft); border-radius: 8px;
+    padding: 8px 12px; width: 100%;
+  }
+  input.invalid { border-color: var(--red); }
+  select { width: auto; max-width: 100%; }
+  textarea { min-height: 220px; resize: vertical; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  .hidden { display: none !important; }
+
+  /* Sorting */
+  .houses { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 16px; }
+  .house-card {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 16px 10px; border-radius: 12px; border: 3px solid var(--h-accent);
+    background: linear-gradient(160deg, var(--h-primary), var(--h-dark));
+    color: var(--h-light); font-family: "Cinzel", serif; font-size: 1.1rem;
+  }
+  .house-card:hover { background: linear-gradient(160deg, var(--h-primary), var(--h-dark)); filter: brightness(1.15); }
+  .house-card .emoji { font-size: 48px; }
+  .house-card small { font-family: "Crimson Text", serif; font-weight: 400; font-style: italic; font-size: .9rem; opacity: .9; }
+
+  /* Word table */
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th { font-family: "Cinzel", serif; font-size: .85rem; color: var(--ink-soft); text-align: left; padding: 6px 8px; border-bottom: 2px solid var(--accent); }
+  td { padding: 8px; border-bottom: 1px solid rgba(92,69,50,.2); }
+  td.num { text-align: center; font-weight: 600; width: 64px; }
+  .ok { color: var(--green); }
+  .bad { color: var(--red); }
+  .status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; color: #fff; white-space: nowrap; }
+  .s-new { background: var(--grey); }
+  .s-work { background: var(--red); }
+  .s-good { background: var(--amber); }
+  .s-learned { background: var(--green); box-shadow: 0 0 0 2px #d3a625; }
+  .pips { letter-spacing: 2px; color: #d3a625; white-space: nowrap; }
+  .pips .off { color: rgba(92,69,50,.3); }
+  .word-cell { font-size: 1.15rem; }
+  .summary { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* Practice */
+  .points { font-family: "Cinzel", serif; color: var(--primary); text-align: center; font-size: 1rem; }
+  .points b { color: var(--accent); text-shadow: 0 1px 0 var(--primary-dark); font-size: 1.4rem; }
+  .prompt { text-align: center; margin: 22px 0 10px; }
+  .answer { font-size: 2rem; text-align: center; letter-spacing: .06em; padding: 12px; font-family: "Crimson Text", serif; }
+  .feedback { min-height: 3.2em; text-align: center; margin: 14px 0; font-size: 1.3rem; }
+  .feedback.good { color: var(--green); font-weight: 600; }
+  .feedback.bad { color: var(--red); }
+  .correction {
+    font-family: "Crimson Text", Georgia, serif; font-weight: 600; font-size: 2.6rem; letter-spacing: .08em;
+    color: var(--primary); display: block; margin-top: 6px;
+  }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .sparkle { animation: glow .9s ease-out; }
+  @keyframes glow { 0%{box-shadow:0 0 0 0 rgba(211,166,37,.9)} 100%{box-shadow:0 0 0 22px rgba(211,166,37,0)} }
+  .progressbar { height: 10px; background: rgba(92,69,50,.2); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+  .progressbar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-light)); transition: width .4s; }
+
+  /* Points + pets */
+  .purse {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    border: 2px dashed var(--accent); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px;
+  }
+  .purse .total { font-family: "Cinzel", serif; color: var(--primary); }
+  .purse .total b { font-size: 1.6rem; color: var(--accent); text-shadow: 0 1px 0 var(--primary-dark); }
+  .my-pets { font-size: 1.8rem; letter-spacing: 4px; }
+  .pets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+  .pet-card {
+    text-align: center; border: 3px solid var(--accent); border-radius: 12px;
+    background: rgba(255,255,255,.4); padding: 14px 8px;
+  }
+  .pet-card .emoji { font-size: 56px; line-height: 1.2; }
+  .pet-card h3 { margin: 4px 0; font-size: 1.1rem; }
+  .pet-card .price { font-weight: 600; margin-bottom: 8px; }
+  .pet-card .need { font-size: .9rem; display: block; margin-top: 6px; }
+  .pet-card.owned { background: rgba(46,125,50,.12); border-color: var(--green); }
+  .owned-badge { display: inline-block; background: var(--green); color: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 600; font-size: .9rem; }
+  .bounce { animation: bounce .7s; }
+  @keyframes bounce { 0%{transform:scale(.3)} 60%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @media (max-width: 560px) { .pets { grid-template-columns: 1fr; } }
+
+  /* Dialog */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .dialog {
+    background: var(--parchment); border: 3px solid var(--accent); border-radius: 12px;
+    box-shadow: 0 0 0 5px var(--primary-dark), 0 12px 40px rgba(0,0,0,.6);
+    padding: 22px; max-width: 420px; width: 100%; text-align: center;
+  }
+  .dialog .row { justify-content: center; margin-top: 16px; }
+
+  @media (max-width: 560px) {
+    body { padding: 12px 10px 32px; font-size: 18px; }
+    .book { padding: 18px 14px 26px; }
+    h1 { font-size: 1.3rem; }
+    .crest { width: 48px; height: 56px; font-size: 24px; padding-bottom: 10px; }
+    td.num { width: 40px; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="book">
+  <div class="masthead">
+    <div class="crest hidden" id="crest"></div>
+    <h1>The Spelling Spellbook<span class="sub" id="subtitle">A course in Practical Spellwork</span></h1>
+  </div>
+  <div class="divider">✦ ✦ ✦</div>
+
+  <!-- SORTING -->
+  <section id="sorting" class="hidden center">
+    <h2>The Sorting</h2>
+    <p class="muted">Which house do you belong to?</p>
+    <div class="houses" id="house-cards"></div>
+    <div style="margin-top:16px"><button class="secondary hidden" id="cancel-sort" data-action="home">Cancel</button></div>
+  </section>
+
+  <!-- HOME -->
+  <section id="home" class="hidden">
+    <div class="head" id="home-head"></div>
+    <div class="purse">
+      <span class="total" id="purse-total"></span>
+      <span class="my-pets" id="my-pets"></span>
+      <button class="secondary" data-action="shop">🐾 Get a pet</button>
+    </div>
+    <div id="no-lists" class="center hidden">
+      <p class="muted">Your spellbook is empty. Write some spells to begin!</p>
+      <button class="big" data-action="new-list">✒️ Enter Words</button>
+    </div>
+    <div id="has-lists" class="hidden">
+      <div class="row spread">
+        <div class="row">
+          <label for="list-select" style="margin:0">Spellbook:</label>
+          <select id="list-select"></select>
+        </div>
+        <button class="secondary" data-action="new-list">✒️ Enter Words</button>
+      </div>
+      <div class="summary" id="summary"></div>
+      <div class="progressbar"><div id="home-progress"></div></div>
+      <div class="center" style="margin:18px 0">
+        <button class="big" id="start-btn" data-action="start">🪄 Start practice</button>
+      </div>
+      <table>
+        <thead><tr><th>Spell</th><th class="num">✓</th><th class="num">✗</th><th class="hide-sm">Streak</th><th>Status</th></tr></thead>
+        <tbody id="word-table"></tbody>
+      </table>
+      <div class="row" style="margin-top:18px">
+        <button class="secondary" data-action="edit-list">Edit words</button>
+        <button class="secondary" data-action="reset-list">Reset progress</button>
+        <button class="danger" data-action="delete-list">Delete list</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDITOR -->
+  <section id="editor" class="hidden">
+    <h2 id="editor-title">Enter Words</h2>
+    <label for="list-name">Name of this list</label>
+    <input type="text" id="list-name" placeholder="e.g. Week 12" autocomplete="off">
+    <label for="list-words">Words (one per line, or separated by commas)</label>
+    <textarea id="list-words" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <p id="word-count" class="muted"></p>
+    <div id="editor-error" class="error"></div>
+    <div class="row">
+      <button data-action="save-list">Save spellbook</button>
+      <button class="secondary" data-action="cancel-edit">Cancel</button>
+    </div>
+  </section>
+
+  <!-- PRACTICE -->
+  <section id="practice" class="hidden">
+    <div class="row spread">
+      <span class="muted" id="practice-list-name"></span>
+      <button class="secondary" data-action="finish">Finish</button>
+    </div>
+    <div class="progressbar"><div id="practice-progress"></div></div>
+    <div class="points"><span id="points-label">House points</span>: <b id="points">0</b></div>
+    <div class="prompt">
+      <button class="secondary big" data-action="say">🔊 Hear it again</button>
+    </div>
+    <form id="answer-form" autocomplete="off">
+      <input type="text" id="answer" class="answer" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="type the spell…">
+      <div class="center" style="margin-top:12px"><button type="submit" id="submit-btn">Cast ✨</button></div>
+    </form>
+    <div id="feedback" class="feedback"></div>
+    <div class="head" id="practice-head"></div>
+  </section>
+
+  <!-- PET SHOP -->
+  <section id="shop" class="hidden">
+    <h2 class="center">The Magical Menagerie</h2>
+    <p class="center muted" id="shop-balance"></p>
+    <div class="pets" id="pet-cards"></div>
+    <div class="center"><button class="secondary" data-action="home">Back to the spellbook</button></div>
+  </section>
+
+  <!-- DONE -->
+  <section id="done" class="hidden center">
+    <div class="head" id="done-head"></div>
+    <h2 id="done-title">Mischief managed!</h2>
+    <p id="done-text"></p>
+    <button class="big" data-action="home">Back to the spellbook</button>
+  </section>
+</div>
+
+<!-- In-page confirm dialog (browser confirm() popups can be blocked) -->
+<div class="overlay hidden" id="dialog">
+  <div class="dialog">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-text"></p>
+    <div class="row">
+      <button class="secondary" id="dialog-cancel">Cancel</button>
+      <button id="dialog-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORE_KEY = "spellbook.v1";
+  const LEARNED_STREAK = 3;
+
+  // ---------- houses ----------
+  const HOUSES = {
+    gryffindor: {
+      name: "Gryffindor", animal: "🦁", trait: "brave and daring",
+      head: "Professor McGonagall", face: "🧙‍♀️", item: "🐈",
+      colors: ["#740001", "#4a0001", "#d3a625", "#eecb5e"],
+      greet: ["Pay attention, please. We have spelling to do.", "Courage is useful. Correct spelling is essential."],
+      right: ["Well done.", "Very good indeed.", "Precisely right.", "Excellent work."],
+      wrong: "Not quite. Look carefully and try again.",
+    },
+    slytherin: {
+      name: "Slytherin", animal: "🐍", trait: "clever and ambitious",
+      head: "Professor Snape", face: "🧙‍♂️", item: "🧪",
+      colors: ["#1a472a", "#0d2818", "#9fa4a8", "#e3e6e8"],
+      greet: ["Spelling is a subtle art. Let us see if you can master it.", "Silence. Concentrate."],
+      right: ["Acceptable.", "Correct… this time.", "Hmm. Adequate.", "Not bad at all."],
+      wrong: "Wrong. Study the correct spelling. Closely.",
+    },
+    ravenclaw: {
+      name: "Ravenclaw", animal: "🦅", trait: "wise and curious",
+      head: "Professor Flitwick", face: "🧙‍♂️", item: "📚",
+      colors: ["#1b2a6b", "#0e1a40", "#a8743a", "#e0b072"],
+      greet: ["Oh, splendid! Let's get those letters in order!", "Wit beyond measure starts with spelling!"],
+      right: ["Oh, splendid!", "Marvellous!", "Brilliant, brilliant!", "Wonderful!"],
+      wrong: "Oh dear, nearly! Have a good look and try again.",
+    },
+    hufflepuff: {
+      name: "Hufflepuff", animal: "🦡", trait: "loyal and hard-working",
+      head: "Professor Sprout", face: "🧑‍🌾", item: "🌱",
+      colors: ["#3b2f22", "#1f180f", "#e5b31c", "#ffd95a"],
+      greet: ["Hard work makes things grow, dear. Let's begin!", "Roll up your sleeves, it's spelling time!"],
+      right: ["Lovely!", "Well done, dear!", "Blooming marvellous!", "That's the way!"],
+      wrong: "Never mind, dear. Look closely and try again.",
+    },
+  };
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  const PETS = [
+    { id: "toad", name: "Toad", emoji: "🐸", price: 100, blurb: "Small, slimy, very loyal." },
+    { id: "cat",  name: "Cat",  emoji: "🐈‍⬛", price: 250, blurb: "Clever and good at finding things." },
+    { id: "owl",  name: "Owl",  emoji: "🦉", price: 350, blurb: "Delivers your letters anywhere." },
+  ];
+  const POINTS_PER_WORD = 10;
+
+  // ---------- storage ----------
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (s && Array.isArray(s.lists)) return s;
+    } catch (e) {}
+    return { lists: [], currentId: null, house: null };
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  let state = load();
+  // Points + pets arrived after some practice was done: start the balance
+  // from all correct answers so far, so earlier work still counts.
+  if (typeof state.points !== "number") {
+    state.points = state.lists.reduce((sum, l) => sum + l.words.reduce((s, w) => s + w.correct, 0), 0) * POINTS_PER_WORD;
+    state.pets = state.pets || [];
+    save();
+  }
+
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const norm = s => s.trim().toLowerCase().replace(/\s+/g, " ");
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  const house = () => HOUSES[state.house] || null;
+
+  function applyHouse() {
+    const h = house();
+    if (h) document.body.dataset.house = state.house; else delete document.body.dataset.house;
+    $("crest").classList.toggle("hidden", !h);
+    if (h) {
+      $("crest").textContent = h.animal;
+      $("crest").title = h.name;
+      $("subtitle").textContent = `House ${h.name}`;
+    } else {
+      $("subtitle").textContent = "A course in Practical Spellwork";
+    }
+  }
+
+  function headHTML(message, extra = "") {
+    const h = house();
+    if (!h) return "";
+    return `<div class="portrait">${h.face}<span class="item">${h.item}</span></div>
+      <div class="head-text"><b>${esc(h.head)}</b>${extra}<span class="say">“${esc(message)}”</span></div>`;
+  }
+
+  // ---------- dialog ----------
+  function ask({ title, text, ok = "OK", danger = false }) {
+    return new Promise(resolve => {
+      $("dialog-title").textContent = title;
+      $("dialog-text").textContent = text;
+      const okBtn = $("dialog-ok");
+      okBtn.textContent = ok;
+      okBtn.className = danger ? "danger solid" : "";
+      $("dialog").classList.remove("hidden");
+      const done = v => {
+        $("dialog").classList.add("hidden");
+        okBtn.onclick = $("dialog-cancel").onclick = null;
+        resolve(v);
+      };
+      okBtn.onclick = () => done(true);
+      $("dialog-cancel").onclick = () => done(false);
+      $("dialog-cancel").focus();
+    });
+  }
+
+  // ---------- lists ----------
+  function currentList() {
+    return state.lists.find(l => l.id === state.currentId) || mostRecent();
+  }
+  function mostRecent() {
+    return [...state.lists].sort((a, b) => b.usedAt - a.usedAt)[0] || null;
+  }
+  function touch(list) { list.usedAt = Date.now(); state.currentId = list.id; }
+  const nameTaken = (name, exceptId) =>
+    state.lists.some(l => l.id !== exceptId && l.name.trim().toLowerCase() === name.trim().toLowerCase());
+
+  function newWord(text) {
+    return { text, correct: 0, incorrect: 0, streak: 0, learned: false, lastResult: null };
+  }
+
+  function status(w) {
+    if (w.learned) return { key: "learned", label: "Learned", cls: "s-learned" };
+    if (w.correct + w.incorrect === 0) return { key: "new", label: "Not started", cls: "s-new" };
+    if (w.streak >= 1) return { key: "good", label: "Pretty good", cls: "s-good" };
+    return { key: "work", label: "Needs work", cls: "s-work" };
+  }
+
+  // ---------- speech ----------
+  let voice = null;
+  function pickVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const vs = speechSynthesis.getVoices();
+    const en = vs.filter(v => /^en/i.test(v.lang));
+    const us = v => /en[-_]US/i.test(v.lang);
+    const hq = v => /enhanced|premium/i.test(v.name + " " + v.voiceURI);
+    const prefer = [
+      v => us(v) && /Ava/i.test(v.name) && hq(v),
+      v => us(v) && hq(v),
+      v => us(v) && /Ava|Samantha|Google US English/i.test(v.name),
+      us,
+      () => true,
+    ];
+    for (const p of prefer) { const v = en.find(p); if (v) { voice = v; return; } }
+  }
+  if ("speechSynthesis" in window) {
+    pickVoice();
+    speechSynthesis.onvoiceschanged = pickVoice;
+  }
+  function say(text) {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = "en-US"; }
+    u.rate = 0.8;
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- screens ----------
+  const screens = ["sorting", "home", "editor", "practice", "shop", "done"];
+
+  const ownedPets = () => PETS.filter(p => state.pets.includes(p.id));
+
+  function renderPurse() {
+    $("purse-total").innerHTML = `🪙 ${esc(house().name)} points: <b>${state.points}</b>`;
+    $("my-pets").innerHTML = ownedPets().map(p => `<span title="${p.name}">${p.emoji}</span>`).join("");
+  }
+
+  function renderShop(justBought) {
+    $("shop-balance").innerHTML = `You have <b>${state.points}</b> points to spend.`;
+    $("pet-cards").innerHTML = PETS.map(p => {
+      const owned = state.pets.includes(p.id);
+      const short = p.price - state.points;
+      const action = owned
+        ? `<span class="owned-badge">✓ Yours!</span>`
+        : `<button data-buy="${p.id}" ${short > 0 ? "disabled" : ""}>Get it</button>
+           ${short > 0 ? `<span class="need muted">${short} more points needed</span>` : ""}`;
+      return `<div class="pet-card ${owned ? "owned" : ""}">
+        <div class="emoji ${p.id === justBought ? "bounce" : ""}">${p.emoji}</div>
+        <h3>${p.name}</h3>
+        <div class="price">🪙 ${p.price} points</div>
+        <div class="muted" style="font-size:.95rem;margin-bottom:10px">${p.blurb}</div>
+        ${action}
+      </div>`;
+    }).join("");
+    show("shop");
+  }
+
+  async function buyPet(id) {
+    const p = PETS.find(x => x.id === id);
+    if (!p || state.pets.includes(id) || state.points < p.price) return;
+    const ok = await ask({ title: `Get the ${p.name.toLowerCase()}?`,
+      text: `It costs ${p.price} points. You'll have ${state.points - p.price} left.`, ok: `Get the ${p.name.toLowerCase()} ${p.emoji}` });
+    if (!ok) return;
+    state.points -= p.price;
+    state.pets.push(id);
+    save();
+    say(`You got a ${p.name.toLowerCase()}!`);
+    renderShop(id);
+  }
+  function show(name) {
+    screens.forEach(s => $(s).classList.toggle("hidden", s !== name));
+    window.scrollTo(0, 0);
+  }
+
+  function renderSorting() {
+    $("house-cards").innerHTML = Object.entries(HOUSES).map(([key, h]) => {
+      const [p, d, a, l] = h.colors;
+      return `<button class="house-card" data-house-pick="${key}"
+        style="--h-primary:${p};--h-dark:${d};--h-accent:${a};--h-light:${l}">
+        <span class="emoji">${h.animal}</span>${h.name}<small>${h.trait}</small></button>`;
+    }).join("");
+    $("cancel-sort").classList.toggle("hidden", !house());
+    show("sorting");
+  }
+
+  function renderHome() {
+    if (!house()) { renderSorting(); return; }
+    applyHouse();
+    const h = house();
+    $("home-head").innerHTML = headHTML(pick(h.greet),
+      ` · Head of ${esc(h.name)} <button class="link-btn" data-action="change-house">change house</button>`);
+    renderPurse();
+
+    const list = currentList();
+    $("no-lists").classList.toggle("hidden", !!list);
+    $("has-lists").classList.toggle("hidden", !list);
+    if (!list) { show("home"); return; }
+    state.currentId = list.id;
+
+    const sel = $("list-select");
+    sel.innerHTML = [...state.lists].sort((a, b) => b.usedAt - a.usedAt)
+      .map(l => `<option value="${l.id}" ${l.id === list.id ? "selected" : ""}>${esc(l.name)}</option>`).join("");
+
+    const counts = { new: 0, work: 0, good: 0, learned: 0 };
+    list.words.forEach(w => counts[status(w).key]++);
+    $("summary").innerHTML = [
+      ["learned", "s-learned", "Learned"], ["good", "s-good", "Pretty good"],
+      ["work", "s-work", "Needs work"], ["new", "s-new", "Not started"],
+    ].map(([k, c, l]) => `<span class="status ${c}">${counts[k]} ${l}</span>`).join("");
+    $("home-progress").style.width = (list.words.length ? 100 * counts.learned / list.words.length : 0) + "%";
+
+    const allLearned = list.words.length > 0 && counts.learned === list.words.length;
+    $("start-btn").disabled = allLearned;
+    $("start-btn").textContent = allLearned ? "🏆 All spells learned!" : "🪄 Start practice";
+
+    $("word-table").innerHTML = list.words.map(w => {
+      const s = status(w);
+      const streak = w.learned ? LEARNED_STREAK : w.streak;
+      const pips = Array.from({ length: LEARNED_STREAK }, (_, i) =>
+        i < streak ? "★" : `<span class="off">★</span>`).join("");
+      return `<tr>
+        <td class="word-cell">${esc(w.text)}</td>
+        <td class="num ok">${w.correct}</td>
+        <td class="num bad">${w.incorrect}</td>
+        <td class="pips hide-sm">${pips}</td>
+        <td><span class="status ${s.cls}">${s.label}</span></td>
+      </tr>`;
+    }).join("");
+    show("home");
+  }
+
+  // ---------- editor ----------
+  let editingId = null;
+  function parseWords(text) {
+    const seen = new Set();
+    return text.split(/[\n,]+/).map(s => s.trim().replace(/\s+/g, " ")).filter(s => {
+      if (!s) return false;
+      const k = s.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k); return true;
+    });
+  }
+  function updateCount() {
+    const n = parseWords($("list-words").value).length;
+    let msg = `${n} word${n === 1 ? "" : "s"}`;
+    if (n > 0 && n < 10) msg += " — try for at least 10";
+    if (n > 20) msg += " — that's a lot! 10–20 works best";
+    $("word-count").textContent = msg;
+  }
+  function checkName() {
+    const name = $("list-name").value.trim();
+    const taken = name && nameTaken(name, editingId);
+    $("list-name").classList.toggle("invalid", !!taken);
+    $("editor-error").textContent = taken ? `There's already a list called “${name}”. Please pick another name.` : "";
+    return !taken;
+  }
+  function openEditor(list) {
+    editingId = list ? list.id : null;
+    $("editor-title").textContent = list ? "Edit words" : "Enter Words";
+    $("list-name").value = list ? list.name : defaultName();
+    $("list-words").value = list ? list.words.map(w => w.text).join("\n") : "";
+    $("editor-error").textContent = "";
+    $("list-name").classList.remove("invalid");
+    updateCount();
+    show("editor");
+    $("list-words").focus();
+  }
+  function defaultName() {
+    const base = "List of " + new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    let name = base, n = 2;
+    while (nameTaken(name)) name = `${base} (${n++})`;
+    return name;
+  }
+  function saveEditor() {
+    const words = parseWords($("list-words").value);
+    if (!$("list-name").value.trim()) $("list-name").value = defaultName();
+    if (!checkName()) { $("list-name").focus(); return; }
+    if (!words.length) { $("editor-error").textContent = "Please enter at least one word."; return; }
+    const name = $("list-name").value.trim();
+    if (editingId) {
+      const list = state.lists.find(l => l.id === editingId);
+      const old = new Map(list.words.map(w => [w.text.toLowerCase(), w]));
+      list.name = name;
+      list.words = words.map(t => {
+        const prev = old.get(t.toLowerCase());
+        return prev ? { ...prev, text: t } : newWord(t);
+      });
+      touch(list);
+    } else {
+      const list = { id: uid(), name, createdAt: Date.now(), usedAt: Date.now(), words: words.map(newWord) };
+      state.lists.push(list);
+      touch(list);
+    }
+    save();
+    renderHome();
+  }
+
+  // ---------- practice ----------
+  let session = null;
+
+  function pickWord() {
+    const list = currentList();
+    const pool = list.words.filter(w => !w.learned);
+    if (!pool.length) return null;
+    const candidates = pool.length > 1 ? pool.filter(w => w !== session.current) : pool;
+    // Weighting: recently missed words come up much more often.
+    const weights = candidates.map(w => {
+      let wt = 1;
+      if (w.lastResult === "wrong") wt += 4;
+      const missedAgo = session.turn - (session.lastMissTurn.get(w.text) ?? -Infinity);
+      if (missedAgo <= 4) wt += 3;
+      if (w.correct + w.incorrect === 0) wt += 1; // nudge untried words in
+      return wt;
+    });
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < candidates.length; i++) { r -= weights[i]; if (r <= 0) return candidates[i]; }
+    return candidates[candidates.length - 1];
+  }
+
+  function startPractice() {
+    const list = currentList();
+    touch(list); save();
+    session = { turn: 0, points: 0, current: null, mode: "answer", lastMissTurn: new Map(), right: 0, wrong: 0, learnedNow: [] };
+    $("practice-list-name").textContent = list.name;
+    $("points-label").textContent = `Points for ${house().name}`;
+    $("points").textContent = state.points;
+    $("practice-head").innerHTML = headHTML(pick(house().greet));
+    show("practice");
+    nextWord();
+  }
+
+  function updatePracticeProgress() {
+    const list = currentList();
+    const learned = list.words.filter(w => w.learned).length;
+    $("practice-progress").style.width = (100 * learned / list.words.length) + "%";
+  }
+
+  function nextWord() {
+    updatePracticeProgress();
+    const w = pickWord();
+    if (!w) { finish(true); return; }
+    session.current = w;
+    session.mode = "answer";
+    session.turn++;
+    $("feedback").className = "feedback";
+    $("feedback").innerHTML = "&nbsp;";
+    $("answer").value = "";
+    $("answer").placeholder = "type the spell…";
+    $("submit-btn").textContent = "Cast ✨";
+    $("submit-btn").disabled = false;
+    $("answer").focus();
+    say(w.text);
+  }
+
+  function submit() {
+    if (!session || !session.current) return;
+    const w = session.current;
+    const h = house();
+    const typed = $("answer").value;
+    if (!typed.trim()) { say(w.text); return; }
+    const right = norm(typed) === norm(w.text);
+
+    if (session.mode === "correction") {
+      if (right) {
+        $("feedback").className = "feedback good";
+        $("feedback").textContent = "That's it! Now you've got it.";
+        $("submit-btn").disabled = true;
+        setTimeout(nextWord, 900);
+      } else {
+        shake();
+        $("answer").select();
+      }
+      return;
+    }
+
+    if (right) {
+      w.correct++; w.streak++; w.lastResult = "right";
+      session.right++;
+      session.points += POINTS_PER_WORD;
+      state.points += POINTS_PER_WORD;
+      $("points").textContent = state.points;
+      const box = $("answer");
+      box.classList.remove("sparkle"); void box.offsetWidth; box.classList.add("sparkle");
+      $("feedback").className = "feedback good";
+      if (w.streak >= LEARNED_STREAK) {
+        w.learned = true;
+        session.learnedNow.push(w.text);
+        $("feedback").innerHTML = `✨ <b>${esc(w.text)}</b> is now <b>learned</b>! ✨`;
+        $("practice-head").innerHTML = headHTML(`Ten points to ${h.name}! That spell is mastered.`);
+      } else {
+        $("feedback").textContent = `+10 points to ${h.name}!`;
+        $("practice-head").innerHTML = headHTML(pick(h.right));
+      }
+      save();
+      $("submit-btn").disabled = true;
+      setTimeout(nextWord, w.learned ? 1600 : 1100);
+    } else {
+      w.incorrect++; w.streak = 0; w.lastResult = "wrong";
+      session.wrong++;
+      session.lastMissTurn.set(w.text, session.turn);
+      save();
+      shake();
+      session.mode = "correction";
+      $("feedback").className = "feedback bad";
+      $("feedback").innerHTML = `You wrote <i>${esc(typed.trim())}</i>. It's spelled:
+        <span class="correction">${esc(w.text)}</span>
+        <span class="muted" style="font-size:1rem">Type it correctly to continue.</span>`;
+      $("practice-head").innerHTML = headHTML(h.wrong);
+      $("answer").value = "";
+      $("answer").placeholder = "copy it here…";
+      $("submit-btn").textContent = "Try again";
+      $("answer").focus();
+      say(w.text);
+    }
+  }
+
+  function shake() {
+    const box = $("answer");
+    box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+  }
+
+  function finish(allDone) {
+    if (!session) { renderHome(); return; }
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    const list = currentList();
+    const h = house();
+    const total = session.right + session.wrong;
+    if (allDone) {
+      $("done-title").textContent = "🏆 Mischief managed!";
+      $("done-text").innerHTML = `Every spell in <b>${esc(list.name)}</b> is learned. Outstanding work!<br>
+        You earned <b>${session.points}</b> points for ${esc(h.name)} this session.`;
+      $("done-head").innerHTML = headHTML(`${h.name} is proud of you!`);
+      say("Mischief managed! Every word is learned.");
+    } else {
+      $("done-title").textContent = "📜 Class dismissed";
+      const learned = session.learnedNow.length
+        ? `<br>Newly learned: <b>${session.learnedNow.map(esc).join(", ")}</b>` : "";
+      $("done-text").innerHTML = total
+        ? `You cast ${total} spell${total === 1 ? "" : "s"}: ${session.right} right, ${session.wrong} to practise.<br>
+           <b>${session.points}</b> points for ${esc(h.name)}!${learned}`
+        : "No spells cast this time. Come back soon!";
+      $("done-head").innerHTML = headHTML(total ? "Good effort. Same time tomorrow?" : "Back so soon?");
+    }
+    if (session.points) {
+      const next = PETS.find(p => !state.pets.includes(p.id) && p.price > state.points);
+      const canBuy = PETS.some(p => !state.pets.includes(p.id) && p.price <= state.points);
+      $("done-text").innerHTML += `<br><br>🪙 You now have <b>${state.points}</b> points.` +
+        (canBuy ? " You can get a pet! 🐾" : next ? ` ${next.price - state.points} more for the ${next.name.toLowerCase()} ${next.emoji}.` : "");
+    }
+    session = null;
+    show("done");
+  }
+
+  // ---------- events ----------
+  document.addEventListener("click", async e => {
+    const hp = e.target.closest("[data-house-pick]");
+    if (hp) {
+      state.house = hp.dataset.housePick; save();
+      renderHome();
+      return;
+    }
+    const buy = e.target.closest("[data-buy]");
+    if (buy) { buyPet(buy.dataset.buy); return; }
+    const a = e.target.closest("[data-action]");
+    if (!a) return;
+    const list = currentList();
+    switch (a.dataset.action) {
+      case "new-list": openEditor(null); break;
+      case "edit-list": openEditor(list); break;
+      case "cancel-edit": renderHome(); break;
+      case "save-list": saveEditor(); break;
+      case "start": startPractice(); break;
+      case "say": if (session?.current) say(session.current.text); $("answer").focus(); break;
+      case "finish": finish(false); break;
+      case "home": renderHome(); break;
+      case "change-house": renderSorting(); break;
+      case "shop": renderShop(); break;
+      case "reset-list":
+        if (await ask({ title: "Reset progress?", text: `All scores for “${list.name}” will go back to zero.`, ok: "Reset", danger: true })) {
+          list.words = list.words.map(w => newWord(w.text)); save(); renderHome();
+        }
+        break;
+      case "delete-list":
+        if (await ask({ title: "Delete this list?", text: `“${list.name}” and its progress will be gone for good.`, ok: "Delete", danger: true })) {
+          state.lists = state.lists.filter(l => l.id !== list.id);
+          state.currentId = null; save(); renderHome();
+        }
+        break;
+    }
+  });
+  $("list-select").addEventListener("change", e => {
+    const list = state.lists.find(l => l.id === e.target.value);
+    if (list) { touch(list); save(); renderHome(); }
+  });
+  $("list-words").addEventListener("input", updateCount);
+  $("list-name").addEventListener("input", checkName);
+  $("answer-form").addEventListener("submit", e => { e.preventDefault(); submit(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !$("dialog").classList.contains("hidden")) $("dialog-cancel").click();
+  });
+
+  renderHome();
+})();
+</script>
+</body>
+</html>
