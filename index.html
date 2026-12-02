@@ -173,6 +173,7 @@
     font-family: "Crimson Text", Georgia, serif; font-weight: 600; font-size: 2.6rem; letter-spacing: .08em;
     color: var(--primary); display: block; margin-top: 6px;
   }
+  .accent-mark { color: var(--red); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
   .shake { animation: shake .35s; }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
   .sparkle { animation: glow .9s ease-out; }
@@ -280,6 +281,11 @@
     <h2 id="editor-title">Enter Words</h2>
     <label for="list-name">Name of this list</label>
     <input type="text" id="list-name" placeholder="e.g. Week 12" autocomplete="off">
+    <label for="list-lang">Language</label>
+    <select id="list-lang">
+      <option value="en">🇺🇸 English</option>
+      <option value="fr">🇫🇷 French</option>
+    </select>
     <label for="list-words">Words (one per line, or separated by commas)</label>
     <textarea id="list-words" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
     <p id="word-count" class="muted"></p>
@@ -300,6 +306,7 @@
     <div class="points"><span id="points-label">House points</span>: <b id="points">0</b></div>
     <div class="prompt">
       <button class="secondary big" data-action="say">🔊 Hear it again</button>
+      <div class="muted" id="audio-source" style="font-size:.85rem;margin-top:6px;min-height:1.3em"></div>
     </div>
     <form id="answer-form" autocomplete="off">
       <input type="text" id="answer" class="answer" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="type the spell…">
@@ -408,7 +415,10 @@
   }
 
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-  const norm = s => s.trim().toLowerCase().replace(/\s+/g, " ");
+  // Accents count (strict). NFC so é typed as one key or as e + accent compare equal;
+  // curly and straight apostrophes are treated the same.
+  const norm = s => s.normalize("NFC").replace(/[’‘`]/g, "'").trim().toLowerCase().replace(/\s+/g, " ");
+  const stripAccents = s => s.normalize("NFD").replace(/\p{M}/gu, "");
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
@@ -476,34 +486,179 @@
     return { key: "work", label: "Needs work", cls: "s-work" };
   }
 
-  // ---------- speech ----------
-  let voice = null;
-  function pickVoice() {
-    if (!("speechSynthesis" in window)) return;
+  // ---------- languages ----------
+  const LANGS = {
+    en: { label: "English", flag: "🇺🇸", tts: "en-US" },
+    fr: { label: "French", flag: "🇫🇷", tts: "fr-FR" },
+  };
+  const listLang = list => (list && LANGS[list.lang]) ? list.lang : "en";
+
+  // ---------- built-in voices (fallback when there's no recording) ----------
+  const hasTTS = "speechSynthesis" in window;
+  const voices = { en: null, fr: null };
+  function pickVoices() {
+    if (!hasTTS) return;
     const vs = speechSynthesis.getVoices();
-    const en = vs.filter(v => /^en/i.test(v.lang));
-    const us = v => /en[-_]US/i.test(v.lang);
     const hq = v => /enhanced|premium/i.test(v.name + " " + v.voiceURI);
-    const prefer = [
+    const first = (list, prefs) => { for (const p of prefs) { const v = list.find(p); if (v) return v; } return null; };
+    const us = v => /en[-_]US/i.test(v.lang);
+    voices.en = first(vs.filter(v => /^en/i.test(v.lang)), [
       v => us(v) && /Ava/i.test(v.name) && hq(v),
       v => us(v) && hq(v),
       v => us(v) && /Ava|Samantha|Google US English/i.test(v.name),
       us,
       () => true,
-    ];
-    for (const p of prefer) { const v = en.find(p); if (v) { voice = v; return; } }
+    ]);
+    const fr = v => /fr[-_]FR/i.test(v.lang);
+    voices.fr = first(vs.filter(v => /^fr/i.test(v.lang)), [
+      v => fr(v) && hq(v),
+      v => fr(v) && /Thomas|Audrey|Aurélie|Google français/i.test(v.name),
+      fr,
+      () => true,
+    ]);
   }
-  if ("speechSynthesis" in window) {
-    pickVoice();
-    speechSynthesis.onvoiceschanged = pickVoice;
+  if (hasTTS) {
+    pickVoices();
+    speechSynthesis.onvoiceschanged = pickVoices;
   }
-  function say(text) {
-    if (!("speechSynthesis" in window)) return;
+  function say(text, lang = "en") {
+    if (!hasTTS) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = "en-US"; }
+    const v = voices[lang];
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = LANGS[lang].tts; }
     u.rate = 0.8;
     speechSynthesis.speak(u);
+  }
+
+  // ---------- real recordings from Wikimedia Commons ----------
+  // Commons hosts recordings of single words, many from the Lingua Libre project
+  // ("LL-Q150 (fra)-Speaker-word.wav") and Wiktionary ("En-us-word.ogg").
+  const AUDIO_KEY = "spellbook.audio.v1";
+  const RETRY_MISSING_MS = 7 * 24 * 3600 * 1000;
+  let audioCache = {};
+  try { audioCache = JSON.parse(localStorage.getItem(AUDIO_KEY)) || {}; } catch (e) {}
+  const saveAudioCache = () => { try { localStorage.setItem(AUDIO_KEY, JSON.stringify(audioCache)); } catch (e) {} };
+  const audioKey = (word, lang) => lang + ":" + word.normalize("NFC").toLowerCase();
+  const lookups = new Map();
+
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function rankFile(title, word, lang) {
+    const w = reEsc(word.normalize("NFC")).replace(/['’]/g, "['’]");
+    const ext = "\\.(?:ogg|oga|wav|mp3|flac)$";
+    // Case-sensitive on purpose, so "château" doesn't match a place name like "Montalba-le-Château".
+    const ranks = lang === "fr" ? [
+      new RegExp(`^File:LL-Q150 \\(fra\\)-.+-${w}\\.wav$`),
+      new RegExp(`^File:Fr-(?:[^-]+--)?${w}${ext}`),
+    ] : [
+      new RegExp(`^File:En-(?:us|US)-${w}${ext}`),
+      new RegExp(`^File:LL-Q1860 \\(eng\\)-.+-${w}\\.wav$`),
+      new RegExp(`^File:En-(?:uk|UK|gb|au|ca|nz)-${w}${ext}`),
+    ];
+    const t = title.normalize("NFC");
+    const i = ranks.findIndex(r => r.test(t));
+    // Within a rank, prefer the simplest title (fewest hyphens) to avoid compound names.
+    return i < 0 ? Infinity : i + (t.split("-").length / 1000);
+  }
+
+  async function searchCommons(query) {
+    const params = new URLSearchParams({
+      action: "query", format: "json", origin: "*",
+      generator: "search", gsrnamespace: "6", gsrlimit: "50", gsrsearch: query,
+      prop: "imageinfo", iiprop: "url",
+    });
+    const res = await fetch("https://commons.wikimedia.org/w/api.php?" + params);
+    if (!res.ok) throw new Error("Commons " + res.status);
+    const data = await res.json();
+    return Object.values(data.query?.pages || {});
+  }
+
+  async function findRecording(word, lang) {
+    const q = word.replace(/"/g, "");
+    const queries = lang === "fr"
+      ? [`intitle:"LL-Q150" intitle:"${q}"`, `filetype:audio intitle:"Fr" intitle:"${q}"`]
+      : [`intitle:"En-us" intitle:"${q}"`, `intitle:"LL-Q1860" intitle:"${q}"`, `filetype:audio intitle:"${q}"`];
+    for (const query of queries) {
+      const pages = await searchCommons(query);
+      let best = null, bestRank = Infinity;
+      for (const p of pages) {
+        const r = rankFile(p.title, word, lang);
+        if (r < bestRank && p.imageinfo?.[0]?.url) { best = p; bestRank = r; }
+      }
+      if (best) {
+        let url = best.imageinfo[0].url.split("?")[0]; // drop tracking parameters
+        // Safari can't play Ogg; Commons keeps an MP3 copy of every audio file.
+        if (/\.(ogg|oga|flac)$/i.test(url)) {
+          const name = url.split("/").pop();
+          url = url.replace("/wikipedia/commons/", "/wikipedia/commons/transcoded/") + "/" + name + ".mp3";
+        }
+        return { url, page: best.imageinfo[0].descriptionurl, title: best.title };
+      }
+    }
+    return null;
+  }
+
+  // Cached lookup. Resolves to {url, page, title} or null. Network errors aren't cached.
+  function getRecording(word, lang) {
+    const key = audioKey(word, lang);
+    const hit = audioCache[key];
+    if (hit && (hit.url || Date.now() - hit.t < RETRY_MISSING_MS)) return Promise.resolve(hit.url ? hit : null);
+    if (lookups.has(key)) return lookups.get(key);
+    const p = findRecording(word, lang).then(rec => {
+      audioCache[key] = rec ? { ...rec, t: Date.now() } : { url: null, t: Date.now() };
+      saveAudioCache();
+      return rec;
+    }).catch(() => null).finally(() => lookups.delete(key));
+    lookups.set(key, p);
+    return p;
+  }
+
+  async function prefetchRecordings(list) {
+    const lang = listLang(list);
+    for (const w of list.words.filter(w => !w.learned)) await getRecording(w.text, lang);
+  }
+
+  const player = new Audio();
+  player.preload = "auto";
+  const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  // iPad only lets a page play sound it started from a tap. Playing something silent
+  // during the "Start practice" tap unlocks the player (and the voice) for the session.
+  function unlockAudio() {
+    try { player.src = SILENT_WAV; player.play().catch(() => {}); } catch (e) {}
+    if (hasTTS) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
+  }
+  const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+
+  let playToken = 0;
+  async function speakWord(text, lang) {
+    const token = ++playToken;
+    if (hasTTS) speechSynthesis.cancel();
+    player.pause();
+    const rec = await withTimeout(getRecording(text, lang), 3000);
+    if (token !== playToken) return;
+    if (rec) {
+      try {
+        player.src = rec.url;
+        await player.play();
+        showSource(rec);
+        return;
+      } catch (e) {
+        if (e.name !== "NotAllowedError") { // file broken or unplayable: don't try it again
+          audioCache[audioKey(text, lang)] = { url: null, t: Date.now() };
+          saveAudioCache();
+        }
+      }
+    }
+    if (token !== playToken) return;
+    showSource(null);
+    say(text, lang);
+  }
+  function showSource(rec) {
+    const el = $("audio-source");
+    if (!el) return;
+    el.innerHTML = rec
+      ? `🎙️ Recorded by a real person · <a href="${esc(rec.page)}" target="_blank" rel="noopener">Wikimedia Commons</a>`
+      : "🤖 Computer voice (no recording found)";
   }
 
   // ---------- screens ----------
@@ -580,7 +735,7 @@
 
     const sel = $("list-select");
     sel.innerHTML = [...state.lists].sort((a, b) => b.usedAt - a.usedAt)
-      .map(l => `<option value="${l.id}" ${l.id === list.id ? "selected" : ""}>${esc(l.name)}</option>`).join("");
+      .map(l => `<option value="${l.id}" ${l.id === list.id ? "selected" : ""}>${LANGS[listLang(l)].flag} ${esc(l.name)}</option>`).join("");
 
     const counts = { new: 0, work: 0, good: 0, learned: 0 };
     list.words.forEach(w => counts[status(w).key]++);
@@ -640,6 +795,7 @@
     $("editor-title").textContent = list ? "Edit words" : "Enter Words";
     $("list-name").value = list ? list.name : defaultName();
     $("list-words").value = list ? list.words.map(w => w.text).join("\n") : "";
+    $("list-lang").value = list ? listLang(list) : listLang(currentList());
     $("editor-error").textContent = "";
     $("list-name").classList.remove("invalid");
     updateCount();
@@ -658,21 +814,25 @@
     if (!checkName()) { $("list-name").focus(); return; }
     if (!words.length) { $("editor-error").textContent = "Please enter at least one word."; return; }
     const name = $("list-name").value.trim();
+    const lang = $("list-lang").value;
+    let list;
     if (editingId) {
-      const list = state.lists.find(l => l.id === editingId);
+      list = state.lists.find(l => l.id === editingId);
       const old = new Map(list.words.map(w => [w.text.toLowerCase(), w]));
       list.name = name;
+      list.lang = lang;
       list.words = words.map(t => {
         const prev = old.get(t.toLowerCase());
         return prev ? { ...prev, text: t } : newWord(t);
       });
       touch(list);
     } else {
-      const list = { id: uid(), name, createdAt: Date.now(), usedAt: Date.now(), words: words.map(newWord) };
+      list = { id: uid(), name, lang, createdAt: Date.now(), usedAt: Date.now(), words: words.map(newWord) };
       state.lists.push(list);
       touch(list);
     }
     save();
+    prefetchRecordings(list); // look up recordings in the background so practice starts quickly
     renderHome();
   }
 
@@ -703,7 +863,11 @@
     const list = currentList();
     touch(list); save();
     session = { turn: 0, points: 0, current: null, mode: "answer", lastMissTurn: new Map(), right: 0, wrong: 0, learnedNow: [] };
-    $("practice-list-name").textContent = list.name;
+    unlockAudio();
+    prefetchRecordings(list);
+    session.lang = listLang(list);
+    $("practice-list-name").textContent = `${LANGS[session.lang].flag} ${list.name}`;
+    $("answer").lang = session.lang;
     $("points-label").textContent = `Points for ${house().name}`;
     $("points").textContent = state.points;
     $("practice-head").innerHTML = headHTML(pick(house().greet));
@@ -731,7 +895,7 @@
     $("submit-btn").textContent = "Cast ✨";
     $("submit-btn").disabled = false;
     $("answer").focus();
-    say(w.text);
+    speakWord(w.text, session.lang);
   }
 
   function submit() {
@@ -739,7 +903,7 @@
     const w = session.current;
     const h = house();
     const typed = $("answer").value;
-    if (!typed.trim()) { say(w.text); return; }
+    if (!typed.trim()) { speakWord(w.text, session.lang); return; }
     const right = norm(typed) === norm(w.text);
 
     if (session.mode === "correction") {
@@ -784,15 +948,22 @@
       shake();
       session.mode = "correction";
       $("feedback").className = "feedback bad";
-      $("feedback").innerHTML = `You wrote <i>${esc(typed.trim())}</i>. It's spelled:
-        <span class="correction">${esc(w.text)}</span>
+      const accentsOnly = stripAccents(norm(typed)) === stripAccents(norm(w.text));
+      // When only accents were wrong, highlight the accented letters in the correction.
+      const shown = accentsOnly
+        ? [...w.text.normalize("NFC")].map(c => stripAccents(c) !== c ? `<span class="accent-mark">${esc(c)}</span>` : esc(c)).join("")
+        : esc(w.text);
+      $("feedback").innerHTML = (accentsOnly
+          ? `So close: just the <b>accents</b>! You wrote <i>${esc(typed.trim())}</i>. It's spelled:`
+          : `You wrote <i>${esc(typed.trim())}</i>. It's spelled:`) +
+        `<span class="correction">${shown}</span>
         <span class="muted" style="font-size:1rem">Type it correctly to continue.</span>`;
       $("practice-head").innerHTML = headHTML(h.wrong);
       $("answer").value = "";
       $("answer").placeholder = "copy it here…";
       $("submit-btn").textContent = "Try again";
       $("answer").focus();
-      say(w.text);
+      speakWord(w.text, session.lang);
     }
   }
 
@@ -852,7 +1023,7 @@
       case "cancel-edit": renderHome(); break;
       case "save-list": saveEditor(); break;
       case "start": startPractice(); break;
-      case "say": if (session?.current) say(session.current.text); $("answer").focus(); break;
+      case "say": if (session?.current) speakWord(session.current.text, session.lang); $("answer").focus(); break;
       case "finish": finish(false); break;
       case "home": renderHome(); break;
       case "change-house": renderSorting(); break;

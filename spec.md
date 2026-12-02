@@ -4,9 +4,18 @@ A spelling-practice game for one kid, with a light wizard-school theme.
 
 ## Platform
 - A single web page (`index.html`), no install, no server, no external APIs.
-- Works on laptop and iPad (Safari). Words are spoken with the browser's built-in
-  speech synthesis (Web Speech API). Prefer an American English voice, choosing Ava (Enhanced/Premium) or another
-  high-quality voice when it's installed.
+- Works on laptop and iPad (Safari).
+- **How words are spoken:**
+  1. A real person's recording from **Wikimedia Commons** when one exists, mostly from the
+     Lingua Libre project (`LL-Q150 (fra)-Speaker-word.wav`, `LL-Q1860 (eng)-…`) and Wiktionary
+     (`En-us-word.ogg`, `Fr-word.ogg`). Only exact single-word matches are used. Ogg files play
+     through Commons' MP3 copies so Safari can play them.
+     Lookups are cached in the browser; words with no recording are checked again after a week.
+     The practice screen says which kind of voice is playing and links to the recording's Commons page.
+  2. Otherwise the browser's built-in voice (Web Speech API) in the list's language.
+     English prefers Ava (Enhanced/Premium) or another high-quality US voice; French prefers a
+     high-quality fr-FR voice.
+- No API keys or accounts needed.
 - Data is saved in the browser (localStorage) on that device.
 
 ## Word lists
@@ -14,6 +23,8 @@ A spelling-practice game for one kid, with a light wizard-school theme.
 - An **"Enter Words"** button creates a new list: a name plus 10–20 words
   (one per line or comma-separated). 10–20 is a guideline; the page warns but allows other counts.
 - The **most recently used/created list** is shown by default; others can be selected.
+- Each list has a **language**: English or French (more could be added). Lists made before
+  this existed are English. The list menu shows a flag for each list.
 - List names must be unique (ignoring upper/lower case). The default name gets a number if needed.
 - Lists can be edited (keeping progress for unchanged words) and deleted.
 - Confirmations ("Delete this list?") use an in-page dialog, not browser popups, which can be blocked.
@@ -24,7 +35,10 @@ A spelling-practice game for one kid, with a light wizard-school theme.
 3. **Correct:** positive feedback, then the next word.
 4. **Wrong:** the correct spelling is shown, and the kid must type it correctly
    while looking at it before moving on. (This retyping doesn't count as a trial.)
-5. Checking ignores upper/lower case and extra spaces.
+5. Checking ignores upper/lower case, extra spaces, and curly vs straight apostrophes.
+   **Accents are strict:** "eleve" for "élève" is wrong. When the accents are the only mistake,
+   the feedback says so and highlights the accented letters. Accents are typed by holding
+   the letter key (no on-screen accent buttons).
 
 ## Learning rules
 - A word that is spelled right **3 times in a row** is marked **learned**.
